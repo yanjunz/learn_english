@@ -92,9 +92,12 @@ function ensureHost() {
       margin: 0 0 8px;
       font-size: 16px;
     }
-    .status, .sentence {
+    .status, .sentence, .sentence-chinese {
       margin: 0 0 8px;
       color: #5c4b3a;
+    }
+    .sentence-chinese {
+      color: #2b2118;
     }
     .actions {
       display: flex;
@@ -164,6 +167,21 @@ function renderPopup() {
   sentence.textContent = popup.sentence;
   card.append(sentence);
 
+  if (popup.translation.kind === "ready" && popup.sentenceTranslation.kind === "pending") {
+    const pendingSentence = document.createElement("p");
+    pendingSentence.className = "status";
+    pendingSentence.textContent = "正在翻译原句。";
+    card.append(pendingSentence);
+  } else if (popup.sentenceTranslation.kind === "ready") {
+    const sentenceLabel = document.createElement("p");
+    sentenceLabel.className = "label";
+    sentenceLabel.textContent = "原句翻译";
+    const sentenceChinese = document.createElement("p");
+    sentenceChinese.className = "sentence-chinese";
+    sentenceChinese.textContent = popup.sentenceTranslation.chinese;
+    card.append(sentenceLabel, sentenceChinese);
+  }
+
   const actions = document.createElement("div");
   actions.className = "actions";
   const save = document.createElement("button");
@@ -232,19 +250,36 @@ async function translateOpenWord(lemma, ticket, createPromise) {
       ...popup,
       translation: { kind: "ready", chinese: String(chinese) },
     };
+    renderPopup();
+    const sentenceChinese = await translator.translate(popup.sentence);
+    if (popup.kind !== "open" || popup.lemma !== lemma || ticket !== translateTicket) {
+      return;
+    }
+    popup = {
+      ...popup,
+      sentenceTranslation: { kind: "ready", chinese: String(sentenceChinese) },
+    };
   } catch {
     void createPromise.catch(() => {});
     if (ticket !== translateTicket) {
       return;
     }
-    translator = null;
     if (popup.kind !== "open" || popup.lemma !== lemma) {
       return;
     }
-    popup = {
-      ...popup,
-      translation: { kind: "unavailable", message: UNAVAILABLE_MESSAGE },
-    };
+    if (popup.translation.kind === "ready") {
+      popup = {
+        ...popup,
+        sentenceTranslation: { kind: "unavailable" },
+      };
+    } else {
+      translator = null;
+      popup = {
+        ...popup,
+        translation: { kind: "unavailable", message: UNAVAILABLE_MESSAGE },
+        sentenceTranslation: { kind: "unavailable" },
+      };
+    }
   }
   renderPopup();
 }
@@ -256,13 +291,7 @@ async function saveCurrent() {
   const current = popup;
   popup = { ...current, save: "saving" };
   renderPopup();
-  const word = {
-    lemma: current.lemma,
-    chinese: current.translation.kind === "ready" ? current.translation.chinese : "",
-    sentence: current.sentence,
-    pageUrl: current.pageUrl,
-    savedAt: new Date().toISOString(),
-  };
+  const word = savedWordFromPopup(current, new Date().toISOString());
   try {
     const stored = await chrome.storage.local.get(SAVED_WORDS_KEY);
     const book = parseSavedWords(stored[SAVED_WORDS_KEY]);
