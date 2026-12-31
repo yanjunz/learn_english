@@ -1,5 +1,5 @@
 import { requireIdentity } from "../../../cursor/identity.js";
-import { sentenceContaining } from "@/domain/sentence";
+import { sentenceContainsLemma } from "@/domain/sentence";
 import { parseSaveBody } from "@/domain/parse";
 import { lookupLexicon } from "@/lexicon";
 import { saveWord, searchSavedWords } from "@/lib/word-book";
@@ -43,8 +43,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "unknown_word" }, { status: 404, headers: privateHeaders });
   }
 
-  const sentence = sentenceContaining(ARTICLE_TEXT, parsed.lemma);
-  if (sentence === null) {
+  if (!ARTICLE_TEXT.includes(parsed.sentence) || !sentenceContainsLemma(parsed.sentence, parsed.lemma)) {
     return Response.json({ error: "word_not_in_article" }, { status: 400, headers: privateHeaders });
   }
 
@@ -53,7 +52,7 @@ export async function POST(request: Request) {
     lemma: parsed.lemma,
     chinese: entry.chinese,
     phonetic: entry.phonetic,
-    sentence,
+    sentence: parsed.sentence,
   });
   return Response.json({ word }, { headers: privateHeaders });
 }

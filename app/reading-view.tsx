@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { extractSelection } from "@/domain/sentence";
+import { extractSelectionFromContext } from "@/domain/sentence";
 import { parseLexiconEntry } from "@/domain/parse";
 import type { ReadingCard } from "@/domain/types";
 import {
@@ -22,8 +22,12 @@ export function ReadingView() {
   const [savedTick, setSavedTick] = useState(0);
 
   async function onSelect() {
-    const selected = window.getSelection()?.toString() ?? "";
-    const extracted = extractSelection(ARTICLE_TEXT, selected);
+    const selection = window.getSelection();
+    const selected = selection?.toString() ?? "";
+    const anchor = selection?.anchorNode;
+    const anchorElement = anchor instanceof Element ? anchor : anchor?.parentElement;
+    const context = anchorElement?.closest("p")?.textContent ?? ARTICLE_TEXT;
+    const extracted = extractSelectionFromContext(ARTICLE_TEXT, context, selected);
     if (extracted === null) {
       return;
     }
@@ -67,7 +71,7 @@ export function ReadingView() {
     const response = await fetch("/api/words", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ lemma }),
+      body: JSON.stringify({ lemma, sentence: card.sentence }),
     });
     setCard((current) => {
       if (current.kind !== "open" || current.lemma !== lemma) {

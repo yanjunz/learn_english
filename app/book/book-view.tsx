@@ -55,7 +55,7 @@ export function BookView() {
       <SiteHeader />
       <main className="page book">
         <h1>云端生词本</h1>
-        <p className="book-lead">输入英文或中文查找已保存的词，点击条目复习释义和原句。</p>
+        <p className="book-lead">输入英文或中文查找已保存的词。</p>
         <form className="search" onSubmit={onSubmit}>
           <input
             value={draft}

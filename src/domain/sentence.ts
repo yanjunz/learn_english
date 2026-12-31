@@ -24,3 +24,16 @@ export function extractSelection(article: string, selected: string): Selection |
   }
   return { lemma, sentence };
 }
+
+export function extractSelectionFromContext(
+  article: string,
+  context: string,
+  selected: string,
+): Selection | null {
+  return extractSelection(context, selected) ?? extractSelection(article, selected);
+}
+
+export function sentenceContainsLemma(sentence: string, lemma: Lemma): boolean {
+  const tokens = sentence.toLowerCase().match(/[a-z]+/g) ?? [];
+  return tokens.some((token) => token === lemma);
+}

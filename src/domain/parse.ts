@@ -1,15 +1,19 @@
 import { normalizeWord } from "./lemma";
 import type { Lemma, LexiconEntry, SavedWord } from "./types";
 
-export function parseSaveBody(value: unknown): { lemma: Lemma } | null {
-  if (typeof value !== "object" || value === null || !("lemma" in value)) {
+export function parseSaveBody(value: unknown): { lemma: Lemma; sentence: string } | null {
+  if (typeof value !== "object" || value === null || !("lemma" in value) || !("sentence" in value)) {
     return null;
   }
-  if (typeof value.lemma !== "string") {
+  if (typeof value.lemma !== "string" || typeof value.sentence !== "string") {
     return null;
   }
   const lemma = normalizeWord(value.lemma);
-  return lemma === null ? null : { lemma };
+  const sentence = value.sentence.trim();
+  if (lemma === null || sentence === "") {
+    return null;
+  }
+  return { lemma, sentence };
 }
 
 export function parseLexiconEntry(value: unknown): LexiconEntry | null {

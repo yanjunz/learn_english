@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { normalizeWord } from "./lemma";
-import { extractSelection, sentenceContaining } from "./sentence";
+import { extractSelection, extractSelectionFromContext, sentenceContaining } from "./sentence";
+import { parseSaveBody } from "./parse";
 import { applySave, lookupSaved } from "./saved-words";
 import type { Lemma, SavedWord } from "./types";
 
@@ -50,6 +51,15 @@ describe("extractSelection", () => {
     expect(extractSelection(ARTICLE, "zebra")).toBeNull();
     expect(sentenceContaining(ARTICLE, lemma("zebra"))).toBeNull();
   });
+
+  it("keeps the sentence from the paragraph that was selected", () => {
+    const later = "A hive that cannot find varied nectar may struggle.";
+    const found = extractSelectionFromContext(`${ARTICLE} ${later}`, later, "nectar");
+    expect(found).toEqual({
+      lemma: "nectar",
+      sentence: later,
+    });
+  });
 });
 
 describe("lookupSaved", () => {
@@ -67,6 +77,19 @@ describe("lookupSaved", () => {
   it("does not return a word that was never saved", () => {
     expect(lookupSaved(book, "hive")).toEqual([]);
     expect(lookupSaved(book, "蜂箱")).toEqual([]);
+  });
+});
+
+describe("parseSaveBody", () => {
+  it("keeps the lemma and the sentence the reader saved", () => {
+    expect(parseSaveBody({ lemma: "Nectar", sentence: "  collect nectar.  " })).toEqual({
+      lemma: "nectar",
+      sentence: "collect nectar.",
+    });
+  });
+
+  it("rejects a save that has no sentence", () => {
+    expect(parseSaveBody({ lemma: "nectar" })).toBeNull();
   });
 });
 
