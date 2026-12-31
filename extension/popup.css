@@ -1,0 +1,71 @@
+body {
+  margin: 0;
+  width: 320px;
+  padding: 14px 16px 16px;
+  background: #fffaf2;
+  color: #2b2118;
+  font: 14px/1.45 "PingFang SC", "Noto Sans SC", sans-serif;
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.lead {
+  margin: 0 0 10px;
+  color: #5c4b3a;
+}
+
+.search {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #d7c4a3;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+  background: #fff;
+}
+
+.search button {
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: #8a5a2b;
+  color: #fffaf2;
+  font: inherit;
+  cursor: pointer;
+}
+
+.empty {
+  margin: 0;
+  color: #5c4b3a;
+}
+
+.word-item {
+  padding: 8px 0;
+  border-top: 1px solid #efe4d4;
+}
+
+.word-item header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 650;
+}
+
+.chinese {
+  color: #8a5a2b;
+  font-weight: 500;
+}
+
+.word-item p {
+  margin: 4px 0 0;
+  color: #5c4b3a;
+}

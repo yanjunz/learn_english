@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "划词翻译",
+  "version": "0.1.0",
+  "description": "选中英文单词后显示中文机器翻译，并保存到本机。",
+  "permissions": ["storage"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "生词本"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*/*"],
+      "js": ["lemma.js", "store.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
