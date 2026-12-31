@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>生词本</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1>生词本</h1>
+    <p class="lead">输入英文或中文查找已保存的词。</p>
+    <form class="search" id="search-form">
+      <input id="query" type="search" placeholder="英文或中文" aria-label="查找已保存的词" />
+      <button type="submit">查找</button>
+    </form>
+    <p class="empty" id="empty" hidden></p>
+    <div class="word-list" id="word-list"></div>
+    <script src="lemma.js"></script>
+    <script src="store.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
