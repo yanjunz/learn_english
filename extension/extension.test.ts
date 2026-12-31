@@ -26,6 +26,32 @@ function loadExtensionScripts() {
     normalizeWord: (raw: string) => string | null;
     upsertSavedWord: (book: Book, word: SavedWord) => Book;
     lookupSavedWords: (book: Book, query: string) => SavedWord[];
+    openPopup: (fields: {
+      lemma: string;
+      sentence: string;
+      pageUrl: string;
+      rect: { top: number; bottom: number; left: number; right: number };
+    }) => {
+      kind: "open";
+      lemma: string;
+      sentence: string;
+      pageUrl: string;
+      translation: { kind: "pending" } | { kind: "ready"; chinese: string };
+      sentenceTranslation:
+        | { kind: "pending" }
+        | { kind: "ready"; chinese: string }
+        | { kind: "unavailable" };
+    };
+    savedWordFromPopup: (
+      popup: {
+        lemma: string;
+        sentence: string;
+        pageUrl: string;
+        translation: { kind: "ready"; chinese: string };
+        sentenceTranslation: { kind: "ready"; chinese: string };
+      },
+      savedAt: string,
+    ) => SavedWord;
   };
 }
 
@@ -106,5 +132,32 @@ describe("lookupSavedWords", () => {
   it("does not return a word that was never saved", () => {
     expect(scripts.lookupSavedWords(book, "hive")).toEqual([]);
     expect(scripts.lookupSavedWords(book, "蜂箱")).toEqual([]);
+  });
+});
+
+describe("savedWordFromPopup", () => {
+  it("stores the word-level Chinese and the English sentence", () => {
+    const popup = scripts.openPopup({
+      lemma: "postmortems",
+      sentence:
+        "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds.",
+      pageUrl: "https://example.com/article",
+      rect: { top: 0, bottom: 10, left: 0, right: 10 },
+    });
+    const saved = scripts.savedWordFromPopup(
+      {
+        ...popup,
+        translation: { kind: "ready", chinese: "尸检" },
+        sentenceTranslation: {
+          kind: "ready",
+          chinese:
+            "用于“为什么 X 以这种方式工作”、“为什么我们选择 Y”、设计原理、回归、事后分析或数据支持的阈值。",
+        },
+      },
+      "2026-01-01T00:00:00.000Z",
+    );
+    expect(saved.chinese).toBe("尸检");
+    expect(saved.sentence).toBe(popup.sentence);
+    expect(saved.chinese).not.toContain("事后分析");
   });
 });

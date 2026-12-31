@@ -69,6 +69,17 @@ function openPopup(fields) {
     pageUrl: fields.pageUrl,
     rect: fields.rect,
     translation: { kind: "pending" },
+    sentenceTranslation: { kind: "pending" },
     save: "idle",
+  };
+}
+
+function savedWordFromPopup(popup, savedAt) {
+  return {
+    lemma: popup.lemma,
+    chinese: popup.translation.kind === "ready" ? popup.translation.chinese : "",
+    sentence: popup.sentence,
+    pageUrl: popup.pageUrl,
+    savedAt,
   };
 }
