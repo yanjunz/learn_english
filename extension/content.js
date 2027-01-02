@@ -89,8 +89,20 @@ function ensureHost() {
       font-size: 12px;
     }
     .chinese {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
       margin: 0 0 8px;
+      border: 1px solid #d7c4a3;
+      border-radius: 8px;
+      padding: 6px 8px;
+      background: #fff;
+      color: #2b2118;
+      font: inherit;
       font-size: 16px;
+    }
+    .chinese:disabled {
+      background: #f7f0e6;
     }
     .status, .sentence, .sentence-chinese {
       margin: 0 0 8px;
@@ -130,6 +142,11 @@ function ensureHost() {
 function renderPopup() {
   ensureHost();
   const existing = shadow.querySelector(".card");
+  const previous = existing?.querySelector(".chinese");
+  const restoreFocus =
+    previous instanceof HTMLInputElement && shadow.activeElement === previous;
+  const selectionStart = restoreFocus ? previous.selectionStart : null;
+  const selectionEnd = restoreFocus ? previous.selectionEnd : null;
   if (existing) {
     existing.remove();
   }
@@ -151,9 +168,26 @@ function renderPopup() {
     const label = document.createElement("p");
     label.className = "label";
     label.textContent = "机器翻译";
-    const chinese = document.createElement("p");
+    const chinese = document.createElement("input");
     chinese.className = "chinese";
-    chinese.textContent = popup.translation.chinese;
+    chinese.type = "text";
+    chinese.value = popup.draftChinese;
+    chinese.setAttribute("aria-label", "要保存的中文");
+    chinese.disabled = popup.save === "saving" || popup.save === "saved";
+    chinese.addEventListener("input", () => {
+      if (popup.kind !== "open") {
+        return;
+      }
+      const clearEmpty = popup.save === "empty";
+      popup = {
+        ...popup,
+        draftChinese: chinese.value,
+        save: clearEmpty ? "idle" : popup.save,
+      };
+      if (clearEmpty) {
+        renderPopup();
+      }
+    });
     card.append(label, chinese);
   } else {
     const missing = document.createElement("p");
@@ -188,7 +222,8 @@ function renderPopup() {
   save.className = "save";
   save.type = "button";
   save.textContent = popup.save === "saved" ? "已保存" : "保存";
-  save.disabled = popup.translation.kind === "pending" || popup.save === "saving" || popup.save === "saved";
+  save.disabled =
+    popup.translation.kind !== "ready" || popup.save === "saving" || popup.save === "saved";
   save.addEventListener("click", () => {
     void saveCurrent();
   });
@@ -210,8 +245,25 @@ function renderPopup() {
     card.append(error);
   }
 
+  if (popup.save === "empty") {
+    const empty = document.createElement("p");
+    empty.className = "status";
+    empty.textContent = "请填写要保存的中文。";
+    card.append(empty);
+  }
+
   shadow.append(card);
   placePopup(card, popup.rect);
+
+  if (restoreFocus) {
+    const next = card.querySelector(".chinese");
+    if (next instanceof HTMLInputElement && !next.disabled) {
+      next.focus();
+      if (selectionStart !== null && selectionEnd !== null) {
+        next.setSelectionRange(selectionStart, selectionEnd);
+      }
+    }
+  }
 }
 
 function startTranslatorCreate() {
@@ -249,6 +301,7 @@ async function translateOpenWord(lemma, ticket, createPromise) {
     popup = {
       ...popup,
       translation: { kind: "ready", chinese: String(chinese) },
+      draftChinese: String(chinese),
     };
     renderPopup();
     const sentenceChinese = await translator.translate(popup.sentence);
@@ -285,7 +338,12 @@ async function translateOpenWord(lemma, ticket, createPromise) {
 }
 
 async function saveCurrent() {
-  if (popup.kind !== "open" || popup.translation.kind === "pending" || popup.save === "saving") {
+  if (popup.kind !== "open" || popup.translation.kind !== "ready" || popup.save === "saving") {
+    return;
+  }
+  if (chineseForSave(popup) === null) {
+    popup = { ...popup, save: "empty" };
+    renderPopup();
     return;
   }
   const current = popup;
