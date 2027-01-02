@@ -36,17 +36,20 @@ function loadExtensionScripts() {
       lemma: string;
       sentence: string;
       pageUrl: string;
+      draftChinese: string;
       translation: { kind: "pending" } | { kind: "ready"; chinese: string };
       sentenceTranslation:
         | { kind: "pending" }
         | { kind: "ready"; chinese: string }
         | { kind: "unavailable" };
     };
+    chineseForSave: (popup: { draftChinese: string }) => string | null;
     savedWordFromPopup: (
       popup: {
         lemma: string;
         sentence: string;
         pageUrl: string;
+        draftChinese: string;
         translation: { kind: "ready"; chinese: string };
         sentenceTranslation: { kind: "ready"; chinese: string };
       },
@@ -136,28 +139,58 @@ describe("lookupSavedWords", () => {
 });
 
 describe("savedWordFromPopup", () => {
-  it("stores the word-level Chinese and the English sentence", () => {
+  const sentence =
+    "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds.";
+  const sentenceChinese =
+    "用于“为什么 X 以这种方式工作”、“为什么我们选择 Y”、设计原理、回归、事后分析或数据支持的阈值。";
+
+  function readyPopup(draftChinese: string) {
     const popup = scripts.openPopup({
       lemma: "postmortems",
-      sentence:
-        "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds.",
+      sentence,
       pageUrl: "https://example.com/article",
       rect: { top: 0, bottom: 10, left: 0, right: 10 },
     });
-    const saved = scripts.savedWordFromPopup(
-      {
-        ...popup,
-        translation: { kind: "ready", chinese: "尸检" },
-        sentenceTranslation: {
-          kind: "ready",
-          chinese:
-            "用于“为什么 X 以这种方式工作”、“为什么我们选择 Y”、设计原理、回归、事后分析或数据支持的阈值。",
-        },
-      },
-      "2026-01-01T00:00:00.000Z",
-    );
+    return {
+      ...popup,
+      draftChinese,
+      translation: { kind: "ready" as const, chinese: "尸检" },
+      sentenceTranslation: { kind: "ready" as const, chinese: sentenceChinese },
+    };
+  }
+
+  it("stores the machine gloss and the English sentence when the Chinese is left unchanged", () => {
+    const popup = readyPopup("尸检");
+    const saved = scripts.savedWordFromPopup(popup, "2026-01-01T00:00:00.000Z");
     expect(saved.chinese).toBe("尸检");
-    expect(saved.sentence).toBe(popup.sentence);
+    expect(saved.sentence).toBe(sentence);
     expect(saved.chinese).not.toContain("事后分析");
+  });
+
+  it("stores the edited Chinese instead of the machine gloss or the sentence translation", () => {
+    const popup = readyPopup("事后分析");
+    const saved = scripts.savedWordFromPopup(popup, "2026-01-01T00:00:00.000Z");
+    expect(saved.chinese).toBe("事后分析");
+    expect(saved.sentence).toBe(sentence);
+    expect(saved.chinese).not.toBe("尸检");
+    expect(saved.chinese).not.toBe(sentenceChinese);
+  });
+
+  it("lets the word book find the edited Chinese", () => {
+    const saved = scripts.savedWordFromPopup(readyPopup("  事后分析  "), "2026-01-01T00:00:00.000Z");
+    const book = scripts.upsertSavedWord({}, saved);
+    expect(scripts.lookupSavedWords(book, "事后分析").map((entry) => entry.lemma)).toEqual(["postmortems"]);
+    expect(scripts.lookupSavedWords(book, "尸检")).toEqual([]);
+  });
+});
+
+describe("chineseForSave", () => {
+  it("rejects empty or blank Chinese", () => {
+    expect(scripts.chineseForSave({ draftChinese: "" })).toBeNull();
+    expect(scripts.chineseForSave({ draftChinese: "   " })).toBeNull();
+  });
+
+  it("keeps a non-empty Chinese gloss", () => {
+    expect(scripts.chineseForSave({ draftChinese: " 事后分析 " })).toBe("事后分析");
   });
 });

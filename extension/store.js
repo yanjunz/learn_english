@@ -70,14 +70,20 @@ function openPopup(fields) {
     rect: fields.rect,
     translation: { kind: "pending" },
     sentenceTranslation: { kind: "pending" },
+    draftChinese: "",
     save: "idle",
   };
+}
+
+function chineseForSave(popup) {
+  const chinese = String(popup.draftChinese ?? "").trim();
+  return chinese === "" ? null : chinese;
 }
 
 function savedWordFromPopup(popup, savedAt) {
   return {
     lemma: popup.lemma,
-    chinese: popup.translation.kind === "ready" ? popup.translation.chinese : "",
+    chinese: chineseForSave(popup) ?? "",
     sentence: popup.sentence,
     pageUrl: popup.pageUrl,
     savedAt,
